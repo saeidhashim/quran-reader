@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-screen="listen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quran</title>
+<meta name="theme-color" content="#000000">
+<meta name="description" content="A quiet Quran app for reading and continuous recitation.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; media-src https://server8.mp3quran.net https://server13.mp3quran.net https://cdn.mp3quran.net; img-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+
+</head>
+<body>
+<noscript><p>Enable JavaScript to open Quran.</p></noscript>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="icons-lib" width="0" height="0">
+ <defs>
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+ <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.6 8.6 0 1 0 10.5 10.5Z"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2.5 5.2v13.3c3-1.1 7-1.4 9.5.5 3-1.9 6.6-1.7 9.5-.5V5.2C18.4 4 15 4 12 6Zm0 0v13M5.8 8.8c1.4-.2 2.5 0 3.4.4m-3.4 3c1.4-.2 2.5 0 3.4.4m5.7-3.4c1-.4 2.2-.6 3.4-.4m-3.4 3.8c1-.4 2.2-.6 3.4-.4"/></symbol>
+ <symbol id="headphones" viewBox="0 0 24 24"><path d="M3.5 14v-2.5a8.5 8.5 0 0 1 17 0V14M3.5 13.5h2.8c1.1 0 1.7.8 1.7 1.7v3.2c0 1-.6 1.6-1.6 1.6H5.3c-1 0-1.8-.8-1.8-1.8zm17 0h-2.8c-1.1 0-1.7.8-1.7 1.7v3.2c0 1 .6 1.6 1.6 1.6h1.1c1 0 1.8-.8 1.8-1.8z"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M8 4.5v15l11-7.5z"/></symbol>
+ <symbol id="next" viewBox="0 0 24 24"><path d="m7 5 9 7-9 7zm12 0v14"/></symbol>
+ <symbol id="prev" viewBox="0 0 24 24"><path d="m17 5-9 7 9 7zM5 5v14"/></symbol>
+ <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol></defs>
+</svg>
+<main>
+<header class="top">
+ <div class="theme-bar"><a class="theme" href="#" id="theme"><svg class="icon sun" aria-hidden="true"><use href="#sun"/></svg><svg class="icon moon" aria-hidden="true"><use href="#moon"/></svg><span>Light</span></a></div>
+ <div class="brand"><h1>Quran</h1><svg class="icon" aria-hidden="true"><use href="#book"/></svg></div>
+ <svg class="rule" viewBox="0 0 350 7" preserveAspectRatio="none" aria-hidden="true"><path d="M1 3.7C80 2.3 148 4.3 207 3.4S299 2.65 349 3.8"/></svg>
+ <nav class="tabs" aria-label="Quran modes"><a href="#listen" data-tab="listen"><svg class="icon" aria-hidden="true"><use href="#headphones"/></svg>Listen</a><a href="#read" data-tab="read"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Read</a></nav>
+</header>
+<section id="listen" aria-label="Listen">
+ <div class="listen-hero">
+  <p class="folio" id="listen-number">Surah 1</p>
+  <p class="arabic surah-name" id="listen-arabic" dir="rtl" lang="ar">الفاتحة</p>
+  <h2 id="listen-name">Al-Fatihah</h2><p id="listen-reciter" class="reciter">Mishary Rashid Alafasy</p>
+  <div class="controls" aria-label="Preview of playback controls">
+   <button class="next" id="prev-track" aria-label="Previous surah" disabled><svg class="icon" aria-hidden="true"><use href="#prev"/></svg></button>
+   <button class="player" id="play-button" disabled><svg class="sketch" viewBox="0 0 114 70" preserveAspectRatio="none" aria-hidden="true"><path d="M12 3.5Q56 .1 101 3.5Q111 4.4 111.3 13.4L110.5 57Q110.3 65 101 66.5Q49 68.9 13 66.8Q3.7 66 2.9 57L3.2 13Q3.9 5.2 12 3.5Z"/></svg><svg class="icon" aria-hidden="true"><use id="play-icon" href="#play"/></svg><span id="play-label">Play</span></button>
+   <button class="next" id="next-track" aria-label="Next surah"><svg class="icon" aria-hidden="true"><use href="#next"/></svg></button>
+  </div>
+  <p class="flow-note" id="flow-note">Continues to the next surah · Online audio</p>
+ <p class="player-message" id="player-message" role="status" aria-atomic="true"></p>
+ </div>
+ <div class="list-block">
+  <button class="row" id="choose-listen-surah" disabled><span class="row-label">Choose surah</span><span class="detail" id="listen-short-name">Al-Fatihah</span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
+  <button class="row" id="choose-reciter" disabled><span class="row-label">Choose reciter</span><span class="detail" id="short-reciter">Alafasy</span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
+ </div>
+ <div class="credits"><p>Audio source: <a href="https://www.mp3quran.net/eng/api">MP3Quran</a></p></div>
+</section>
+<section id="read" aria-label="Read">
+ <div class="read-tools"><button class="compact" id="choose-read-surah" disabled><svg class="icon" aria-hidden="true"><use href="#list"/></svg>Choose surah</button><button class="compact sub-tab" id="read-listen" disabled><svg class="icon" aria-hidden="true"><use href="#headphones"/></svg>Listen to this surah</button></div>
+ <div class="read-heading"><div><h2 id="read-name">Al-Fatihah</h2><p id="read-info" class="reciter">Surah 1 · 7 ayahs</p></div><p id="read-arabic" class="arabic" dir="rtl" lang="ar">الفاتحة</p></div>
+ <p class="basmalah arabic" dir="rtl" lang="ar" id="basmalah" hidden></p>
+ <ol id="ayahs" class="ayahs" aria-label="Ayahs"><li class="read-loading">Opening Quran text…</li></ol>
+ <div class="surah-nav"><button class="compact" id="read-prev" disabled>Previous surah</button><button class="compact" id="read-next" disabled>Next surah</button></div>
+ <div class="credits"><p>Quran text: <a href="https://tanzil.net/">Tanzil Project</a> · Uthmani v1.1</p><p>Tanzil Quran Text © 2007–2026 Tanzil Project. <a href="https://tanzil.net/docs/text_license">Text license</a></p></div>
+</section>
+<p id="offline-status" class="credits" role="status" hidden></p>
+<details class="source-notes" id="credits"><summary>Sources</summary>
+<p>Arabic Quran text: <a href="https://tanzil.net/">Tanzil Project</a>. <a href="quran-uthmani.txt">Source file and full notice</a>.</p>
+<p>Recitations stream from <a href="https://www.mp3quran.net/eng/api">MP3Quran</a>. The app does not save audio for offline use.</p>
+<p>Arabic type: Noto Naskh Arabic. <a href="font-license.txt">Font license</a>.</p>
+</details>
+<audio id="audio" preload="none"></audio>
+<dialog id="chooser" aria-labelledby="choice-title">
+ <div class="choose-head"><h2 id="choice-title"></h2><button type="button" id="choice-close" class="compact">Close</button></div>
+ <label id="search-label" for="search" class="visually-hidden">Search surahs</label>
+ <input id="search" type="search" placeholder="Search name or number" autocomplete="off" enterkeyhint="search">
+ <div class="choices" id="choices"></div>
+</dialog>
+</main>
+</body>
+</html>
