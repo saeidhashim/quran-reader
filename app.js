@@ -3,8 +3,8 @@ const el=id=>document.getElementById(id), root=document.documentElement, audio=e
 const key='quran-reader:v1';
 const stored=(()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}})();
 const surahNo=n=>Number.isInteger(n)&&n>=1&&n<=114?n:1;
-const state={theme:stored.theme==='light'?'light':'dark',screen:'listen',read:surahNo(stored.read),listen:surahNo(stored.listen),reciter:Number.isInteger(stored.reciter)&&stored.reciter>=0?stored.reciter:0};
-let data, verses, choiceMode, ready=false, active=false, sequence=0, starting=false;
+const state={theme:stored.theme==='light'?'light':'dark',screen:'listen',read:surahNo(stored.read),listen:surahNo(stored.listen),page:Number.isInteger(stored.page)&&stored.page>=1&&stored.page<=604?stored.page:0,reciter:Number.isInteger(stored.reciter)&&stored.reciter>=0?stored.reciter:0};
+let data, mushaf, pageStarts, surahStarts, choiceMode, ready=false, active=false, sequence=0, starting=false;
 let downloading=null, downloads={}, downloadNote={}, deleting=false;
 const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
 const text=(id,value)=>{el(id).textContent=value};
@@ -16,7 +16,7 @@ function screen(target){
  if(target)history.replaceState(null,'',target==='read'?'#read':'#listen');
  state.screen=location.hash==='#read'?'read':'listen';root.dataset.screen=state.screen;
  document.querySelectorAll('[data-tab]').forEach(a=>{if(a.dataset.tab===state.screen)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- save();window.scrollTo(0,0);
+ save();window.scrollTo(0,0);if(ready&&state.screen==='read')renderRead();
 }
 addEventListener('hashchange',()=>screen());screen(location.hash?undefined:stored.screen);
 function message(value=''){text('player-message',value)}
@@ -126,23 +126,53 @@ audio.addEventListener('error',()=>{if(!audio.getAttribute('src')||!ready)return
 audio.addEventListener('pause',()=>{if(active&&!audio.ended&&audio.paused){active=false;player();message()}});
 audio.addEventListener('ended',()=>{if(!active)return;if(neighbor(1))selectTrack(neighbor(1),state.reciter,true);else{active=false;player();message('Reached the end of this recitation.')}});
 if('mediaSession' in navigator)for(const [action,fn] of Object.entries({play:()=>start(),pause:()=>{stop();message()},stop:()=>{stop();message()},previoustrack:()=>selectTrack(neighbor(-1)),nexttrack:()=>selectTrack(neighbor(1))}))try{navigator.mediaSession.setActionHandler(action,fn)}catch{}
-function selectRead(n,scroll=true){state.read=surahNo(n);save();renderRead();if(scroll)scrollTo(0,0)}
-function renderRead(){
- const [name,arabic,count]=data.surahs[state.read-1], lines=verses[state.read-1];
- text('read-name',name);text('read-arabic',arabic);text('read-info',`Surah ${state.read} · ${count} ${count===1?'ayah':'ayahs'}`);
- const list=el('ayahs'), frag=document.createDocumentFragment();list.setAttribute('aria-label',`Ayahs in ${name}`);
- // Tanzil includes the opening basmalah in the first record except in surahs 1 and 9.
- // Split its presentation only; a join with the original separating space is lossless.
- const b=verses[0][0], open=state.read!==1&&state.read!==9&&lines[0].startsWith(b+' ');
- text('basmalah',open?b:'');el('basmalah').hidden=!open;
- for(let i=0;i<lines.length;i++){
-  const li=make('li','ayah'), num=make('span','num',i+1), p=make('p','words arabic',open&&i===0?lines[i].slice(b.length+1):lines[i]);
-  p.lang='ar';p.dir='rtl';li.append(num,p);frag.append(li);
- }
- list.replaceChildren(frag);el('read-prev').disabled=state.read===1;el('read-next').disabled=state.read===114;
+const totalPages=604;
+function selectRead(n){state.read=surahNo(n);state.page=surahStarts[state.read-1];save();renderRead();scrollTo(0,0)}
+function turnPage(delta){
+ const next=state.page+delta;
+ if(!ready||next<1||next>totalPages)return;
+ state.page=next;state.read=pageStarts[next-1][0];save();renderRead();scrollTo(0,0);
 }
-el('read-listen').addEventListener('click',()=>{if(ready){screen('listen');if(!selectTrack(state.read,state.reciter,true))message('This surah is not available from this reciter. Choose another reciter.')}});
-el('read-prev').addEventListener('click',()=>selectRead(state.read-1));el('read-next').addEventListener('click',()=>selectRead(state.read+1));
+function pageIndex(meta,catalogue){
+ if(!Array.isArray(meta)||meta.length!==totalPages)throw Error('Invalid mushaf index');
+ const offsets=[];let j=0;
+ for(const chapter of catalogue.surahs){offsets.push(j);j+=chapter[2];}
+ pageStarts=meta;
+ mushaf=meta.map(([s,a],i)=>{
+  if(!Number.isInteger(s)||!Number.isInteger(a)||a<1||a>(catalogue.surahs[s-1]?.[2]||0))throw Error('Invalid mushaf start');
+  const index=offsets[s-1]+a-1;
+  if(i===0&&index!==0)throw Error('Invalid first page');
+  return index;
+ });
+ if(mushaf.some((x,i)=>i>0&&x<=mushaf[i-1]))throw Error('Invalid mushaf order');
+ surahStarts=offsets.map(n=>mushaf.findLastIndex(start=>start<=n)+1);
+}
+let pageRequest=0;
+function renderRead(){
+ const [name]=data.surahs[state.read-1], page=state.page;
+ text('read-name',name);el('choose-read-surah').setAttribute('aria-label',`Choose surah. Current surah: ${name}`);text('read-info',`${page} / ${totalPages}`);
+ el('read-prev').disabled=page===1;el('read-next').disabled=page===totalPages;
+ const request=++pageRequest, board=el('mushaf-board'), status=el('mushaf-status'), previous=el('mushaf-image'), pic=new Image(900,1287);
+ previous.hidden=true;board.hidden=false;status.hidden=false;status.textContent='Opening printed page…';
+ pic.id='mushaf-image';pic.alt=`Madinah Mushaf page ${page}.`;
+ pic.onload=()=>{if(request!==pageRequest)return;previous.replaceWith(pic);status.hidden=true;};
+ pic.onerror=()=>{if(request!==pageRequest)return;status.textContent=navigator.onLine?'This printed page could not load. Choose the surah again to retry.':'This printed page is not saved. Reconnect and use Save offline to download all 604 pages.';};
+ if(!navigator.onLine){
+  if(!navigator.serviceWorker?.controller){pic.onerror();return;}
+  caches.open(pageCacheName).then(c=>c.match(pageURL(page))).then(hit=>{if(request!==pageRequest)return;if(hit)pic.src=pageURL(page);else pic.onerror();}).catch(()=>pic.onerror());return;
+ }
+ if(navigator.serviceWorker?.controller)pic.src=pageURL(page);else {
+  const [pack,start,size]=pagePacks.pages[page-1];const [file,total]=pagePacks.packs[pack];
+  fetch(file,{headers:{Range:`bytes=${start}-${start+size-1}`}}).then(async r=>{
+   const blob=await r.blob();
+   const pageBlob=r.status===206&&blob.size===size?blob.slice(0,size,'image/webp'):r.status===200&&blob.size===total?blob.slice(start,start+size,'image/webp'):null;
+   if(!pageBlob)throw Error('Could not read printed page');
+   if(request!==pageRequest)return;
+   const tmp=URL.createObjectURL(pageBlob);pic.addEventListener('load',()=>URL.revokeObjectURL(tmp),{once:true});pic.addEventListener('error',()=>URL.revokeObjectURL(tmp),{once:true});pic.src=tmp;
+  }).catch(()=>pic.onerror());
+ }
+}
+el('read-prev').addEventListener('click',()=>turnPage(-1));el('read-next').addEventListener('click',()=>turnPage(1));
 const search=el('search'), chooser=el('chooser'), choices=el('choices');
 const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g,'').replace(/[’'\-]/g,' ').replace(/\s+/g,' ').trim();
 function fillChoices(){
@@ -166,32 +196,78 @@ function showChoice(mode){if(!ready)return;choiceMode=mode;text('choice-title',m
 search.addEventListener('input',fillChoices);el('choice-close').addEventListener('click',()=>chooser.close());
 choices.addEventListener('click',e=>{const opt=e.target.closest('button[data-choice]');if(!opt)return;const n=Number(opt.dataset.choice);chooser.close();if(choiceMode==='reciter'){const r=data.reciters[n];selectTrack(hasTrack(state.listen,r)?state.listen:tracks(r)[0],n);}else if(choiceMode==='read')selectRead(n);else selectTrack(n)});
 el('choose-listen-surah').addEventListener('click',()=>showChoice('listen'));el('choose-read-surah').addEventListener('click',()=>showChoice('read'));el('choose-reciter').addEventListener('click',()=>showChoice('reciter'));
-function parse(src,meta){
- const grouped=Array.from({length:114},()=>[]);
- for(const line of src.split(/\r?\n/)){
-  if(!line||line.startsWith('#'))continue;
-  const match=/^(\d+)\|(\d+)\|(.+)$/u.exec(line);
-  if(!match)throw Error('Invalid ayah');
-  const [,s,a,t]=match, group=grouped[Number(s)-1];
-  if(!group||group.length+1!==Number(a))throw Error('Invalid ayah sequence');
-  group.push(t);
- }
- if(meta.surahs.length!==114||grouped.some((list,i)=>list.length!==meta.surahs[i][2])||grouped.reduce((n,v)=>n+v.length,0)!==6236)throw Error('Incomplete Quran text');
- return grouped;
+// Read-page cache is separate from the versioned application shell.
+const pagesDialog=el('page-download');
+const pageURL=n=>new URL(`pages/${String(n).padStart(3,'0')}.webp`,location.href).href;
+const pageCacheName=`quran-reader:${new URL('./',location.href).pathname}:1441-pages`;
+const pageIDs=Array.from({length:totalPages},(_,i)=>i+1);
+let pageSizes=[], pagePacks, savedPages=new Set(), pageDownload=null, pageNote='';
+function showPageDownload(){
+ const count=savedPages.size, all=count===totalPages, miB=Math.ceil(pageSizes.reduce((x,y)=>x+y,0)/1e6);
+ text('page-download-size',`All ${totalPages} pages · about ${miB} MB`);
+ const bar=el('page-download-progress'), b=el('page-download-start');bar.value=count;
+ b.textContent=pageDownload?'Pause download':all?'All pages saved':count>0?'Download remaining pages':'Download all pages';
+ b.disabled=all&&!pageDownload;
+ text('page-download-note',pageNote||(all?'Ready to read offline.':`${count} of ${totalPages} pages saved. Wi-Fi recommended.`));
 }
+async function refreshPages(){
+ try {const cache=await caches.open(pageCacheName), all=new Set((await cache.keys()).map(k=>k.url));savedPages=new Set(pageIDs.filter(n=>all.has(pageURL(n))));}catch{}
+ showPageDownload();
+}
+async function registerWorker(){
+ if(!('serviceWorker' in navigator)||!isSecureContext)return;
+ try{await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;offlineReady=true;connection();}catch{}
+}
+el('page-download-open').addEventListener('click',()=>{if(!ready)return;pagesDialog.showModal();void refreshPages();});
+el('page-download-close').addEventListener('click',()=>pagesDialog.close());
+el('page-download-start').addEventListener('click',async()=>{
+ if(pageDownload){pageDownload.abort();return;}
+ if(!navigator.onLine){pageNote='Connect to Wi-Fi to download the printed pages.';showPageDownload();return;}
+ if(!navigator.serviceWorker?.controller){pageNote='Reload the app online once before downloading.';showPageDownload();return;}
+ const job=new AbortController();pageDownload=job;pageNote='Preparing download…';showPageDownload();
+ try{
+  if(navigator.storage?.persist)await navigator.storage.persist().catch(()=>false);
+  await refreshPages();const todo=pageIDs.filter(n=>!savedPages.has(n));
+  const estimate=await navigator.storage?.estimate?.().catch(()=>null), needed=todo.reduce((v,n)=>v+pageSizes[n-1],0);
+  if(estimate?.quota>0&&estimate.quota-(estimate.usage||0)<needed){pageNote=`Not enough browser storage. About ${Math.ceil(needed/1e6)} MB still needed.`;return;}
+  const cache=await caches.open(pageCacheName);
+  for(let group=0;group<pagePacks.packs.length;group++){
+   if(job.signal.aborted)break;
+   const pending=todo.filter(n=>pagePacks.pages[n-1][0]===group);
+   if(!pending.length)continue;
+   const [file,length]=pagePacks.packs[group];
+   pageNote=`${savedPages.size} of ${totalPages} pages saved. Downloading part ${group+1} of ${pagePacks.packs.length}…`;showPageDownload();
+   const item=await fetch(file,{signal:job.signal});if(!item.ok)throw Error('Could not download printed pages');
+   const pack=await item.blob();if(pack.size!==length)throw Error('Incorrect printed page pack size');
+   for(const n of pending){
+    if(job.signal.aborted)break;
+    const [,start,size]=pagePacks.pages[n-1];
+    await cache.put(pageURL(n),new Response(pack.slice(start,start+size,'image/webp')));
+    savedPages.add(n);pageNote=`${savedPages.size} of ${totalPages} pages saved. Keep the app open.`;showPageDownload();
+   }
+  }
+  if(job.signal.aborted)pageNote='Paused. Saved pages are kept.';
+  else pageNote='Ready to read offline.';
+ }catch(err){pageNote=job.signal.aborted?'Paused. Saved pages are kept.':err.name==='QuotaExceededError'?'Storage is full. Saved pages are kept.':'Download stopped. Saved pages are kept; reconnect to continue.';}
+ finally{pageDownload=null;await refreshPages();}
+});
 async function checked(url, kind){const response=await fetch(url);if(!response.ok)throw Error('Could not open app data');return response[kind]();}
 async function open(){
  try{
-  const [meta,raw]=await Promise.all([checked('catalogue.json','json'),checked('quran-uthmani.txt','text')]);
-  verses=parse(raw,meta);data=meta;if(!data.reciters[state.reciter])state.reciter=0;if(!hasTrack(state.listen))state.listen=tracks()[0];ready=true;player();renderRead();void refreshDownloads().then(()=>player());
-  for(const id of ['play-button','choose-listen-surah','choose-reciter','choose-read-surah','read-listen'])el(id).disabled=false;
+  const [meta,index,packs]=await Promise.all([checked('catalogue.json','json'),checked('mushaf-index.json','json'),checked('mushaf-packs.json','json')]);
+  if(!Array.isArray(packs.pages)||packs.pages.length!==totalPages)throw Error('Invalid page packs');
+  pageIndex(index,meta);pagePacks=packs;pageSizes=packs.pages.map(x=>x[2]);data=meta;if(!data.reciters[state.reciter])state.reciter=0;if(!hasTrack(state.listen))state.listen=tracks()[0];ready=true;
+  if(!state.page)state.page=surahStarts[state.read-1];
+  player();if(state.screen==='read'){await Promise.race([worker,new Promise(resolve=>setTimeout(resolve,1200))]);if(!navigator.serviceWorker?.controller&&'serviceWorker' in navigator)await Promise.race([new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,850))]);renderRead();}
+  for(const id of ['play-button','choose-listen-surah','choose-reciter','choose-read-surah','page-download-open'])el(id).disabled=false;
+  void refreshDownloads().then(()=>player());
  }catch{
   const error='Could not open Quran. Open the app online and reload to try again.';
-  el('ayahs').replaceChildren(make('li','read-loading',error));message(error);
+  text('mushaf-status',error);message(error);
  }
 }
-void open();
 let offlineReady=false;
-function connection(){const p=el('offline-status');p.hidden=navigator.onLine;text('offline-status',offlineReady?'Offline · Quran text and saved audio are available.':'Offline · Open online once to set up offline reading.');}
+const worker=registerWorker();
+void open();
+function connection(){const p=el('offline-status');p.hidden=navigator.onLine;text('offline-status',offlineReady?'Offline · Saved printed pages and audio are available.':'Offline · Open online once to set up offline reading.');}
 addEventListener('offline',connection);addEventListener('online',()=>{connection();if(!active)message()});connection();
-if('serviceWorker' in navigator&&isSecureContext){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offlineReady=true;connection()}).catch(()=>{});}

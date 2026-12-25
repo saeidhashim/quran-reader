@@ -6,7 +6,8 @@
   "short_name": "Quran",
   "description": "Read the Quran and listen in surah order.",
   "lang": "en",
-  "display": "standalone",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [

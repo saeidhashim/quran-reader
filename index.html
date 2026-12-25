@@ -6,7 +6,7 @@
 <title>Quran</title>
 <meta name="theme-color" content="#000000">
 <meta name="description" content="A quiet Quran app for reading and continuous recitation.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://cdn.mp3quran.net; font-src 'self'; media-src 'self' https://server8.mp3quran.net https://server13.mp3quran.net https://cdn.mp3quran.net; img-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://cdn.mp3quran.net; font-src 'self'; media-src 'self' https://server8.mp3quran.net https://server13.mp3quran.net https://cdn.mp3quran.net; img-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -27,7 +27,7 @@
  <symbol id="prev" viewBox="0 0 24 24"><path d="m17 5-9 7 9 7zM5 5v14"/></symbol>
  <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
  <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/></symbol>
- <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol></defs>
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol></defs>
 </svg>
 <main>
 <header class="top">
@@ -63,19 +63,30 @@
  <div class="credits"><p>Audio source: <a href="https://www.mp3quran.net/eng/api">MP3Quran</a></p></div>
 </section>
 <section id="read" aria-label="Read">
- <div class="read-tools"><button class="compact" id="choose-read-surah" disabled><svg class="icon" aria-hidden="true"><use href="#list"/></svg>Choose surah</button><button class="compact sub-tab" id="read-listen" disabled><svg class="icon" aria-hidden="true"><use href="#headphones"/></svg>Listen to this surah</button></div>
- <div class="read-heading"><div><h2 id="read-name">Al-Fatihah</h2><p id="read-info" class="reciter">Surah 1 · 7 ayahs</p></div><p id="read-arabic" class="arabic" dir="rtl" lang="ar">الفاتحة</p></div>
- <p class="basmalah arabic" dir="rtl" lang="ar" id="basmalah" hidden></p>
- <ol id="ayahs" class="ayahs" aria-label="Ayahs"><li class="read-loading">Opening Quran text…</li></ol>
- <div class="surah-nav"><button class="compact" id="read-prev" disabled>Previous surah</button><button class="compact" id="read-next" disabled>Next surah</button></div>
- <div class="credits"><p>Quran text: <a href="https://tanzil.net/">Tanzil Project</a> · Uthmani v1.1</p><p>Tanzil Quran Text © 2007–2026 Tanzil Project. <a href="https://tanzil.net/docs/text_license">Text license</a></p></div>
+ <div class="read-tools"><button class="compact" id="choose-read-surah" disabled aria-label="Choose surah"><svg class="icon" aria-hidden="true"><use href="#list"/></svg><span id="read-name">Choose surah</span><span class="read-disclosure" aria-hidden="true">▾</span></button><button class="compact" id="page-download-open" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Save offline</button></div>
+ <figure class="mushaf-board" id="mushaf-board"><img id="mushaf-image" width="900" height="1287" alt="" hidden><p id="mushaf-status" class="read-loading" role="status">Opening Quran text…</p></figure>
+ <nav class="mushaf-nav" aria-label="Mushaf pages">
+  <button class="compact" id="read-next" disabled><span aria-hidden="true">‹</span> Next page</button>
+  <p id="read-info" role="status" aria-atomic="true">1 / 604</p>
+  <button class="compact" id="read-prev" disabled>Previous <span aria-hidden="true">›</span></button>
+ </nav>
+
 </section>
 <p id="offline-status" class="credits" role="status" hidden></p>
 <details class="source-notes" id="credits"><summary>Sources</summary>
-<p>Arabic Quran text: <a href="https://tanzil.net/">Tanzil Project</a>. <a href="quran-uthmani.txt">Source file and full notice</a>.</p>
+<p>Printed page artwork: <a href="https://qurancomplex.gov.sa/mushaf-printing">King Fahd Complex</a>, 1441 AH Hafs edition.</p>
 <p>Recitations stream from <a href="https://www.mp3quran.net/eng/api">MP3Quran</a>. Downloads stay on this device and can be removed in Listen.</p>
 <p>Arabic type: Noto Naskh Arabic. <a href="font-license.txt">Font license</a>.</p>
 </details>
+<dialog id="page-download" aria-labelledby="page-download-title">
+ <div class="choose-head"><h2 id="page-download-title">Save printed Quran</h2><button type="button" id="page-download-close" class="compact">Close</button></div>
+ <div class="page-download-body">
+  <p id="page-download-size">All 604 printed pages</p>
+  <progress id="page-download-progress" value="0" max="604" aria-label="Saved pages"></progress>
+  <p id="page-download-note" role="status" aria-atomic="true">Checking saved pages…</p>
+  <button class="compact" id="page-download-start" type="button" disabled>Download all pages</button>
+ </div>
+</dialog>
 <audio id="audio" preload="none"></audio>
 <dialog id="chooser" aria-labelledby="choice-title">
  <div class="choose-head"><h2 id="choice-title"></h2><button type="button" id="choice-close" class="compact">Close</button></div>
