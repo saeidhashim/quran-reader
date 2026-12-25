@@ -6,7 +6,7 @@
 <title>Quran</title>
 <meta name="theme-color" content="#000000">
 <meta name="description" content="A quiet Quran app for reading and continuous recitation.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; media-src https://server8.mp3quran.net https://server13.mp3quran.net https://cdn.mp3quran.net; img-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://cdn.mp3quran.net; font-src 'self'; media-src 'self' https://server8.mp3quran.net https://server13.mp3quran.net https://cdn.mp3quran.net; img-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -53,6 +53,13 @@
   <button class="row" id="choose-listen-surah" disabled><span class="row-label">Choose surah</span><span class="detail" id="listen-short-name">Al-Fatihah</span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
   <button class="row" id="choose-reciter" disabled><span class="row-label">Choose reciter</span><span class="detail" id="short-reciter">Alafasy</span><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
  </div>
+ <section class="save-audio" aria-labelledby="save-audio-title">
+  <div class="save-audio-head"><h3 id="save-audio-title">Listen offline</h3><p id="save-audio-size"></p></div>
+  <p id="save-audio-detail">Choose a reciter to see the download size.</p>
+  <progress id="save-audio-progress" value="0" max="114" aria-label="Downloaded surahs" hidden></progress>
+  <div class="save-audio-controls"><button id="save-audio-start" type="button" class="compact" disabled>Download full Quran</button><button id="save-audio-remove" type="button" class="compact" hidden>Remove download</button></div>
+  <p id="save-audio-status" role="status" aria-atomic="true"></p>
+ </section>
  <div class="credits"><p>Audio source: <a href="https://www.mp3quran.net/eng/api">MP3Quran</a></p></div>
 </section>
 <section id="read" aria-label="Read">
@@ -66,7 +73,7 @@
 <p id="offline-status" class="credits" role="status" hidden></p>
 <details class="source-notes" id="credits"><summary>Sources</summary>
 <p>Arabic Quran text: <a href="https://tanzil.net/">Tanzil Project</a>. <a href="quran-uthmani.txt">Source file and full notice</a>.</p>
-<p>Recitations stream from <a href="https://www.mp3quran.net/eng/api">MP3Quran</a>. The app does not save audio for offline use.</p>
+<p>Recitations stream from <a href="https://www.mp3quran.net/eng/api">MP3Quran</a>. Downloads stay on this device and can be removed in Listen.</p>
 <p>Arabic type: Noto Naskh Arabic. <a href="font-license.txt">Font license</a>.</p>
 </details>
 <audio id="audio" preload="none"></audio>
