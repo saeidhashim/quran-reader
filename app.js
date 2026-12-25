@@ -163,7 +163,7 @@ function renderRead(){
  }
  if(navigator.serviceWorker?.controller)pic.src=pageURL(page);else {
   const [pack,start,size]=pagePacks.pages[page-1];const [file,total]=pagePacks.packs[pack];
-  fetch(file,{headers:{Range:`bytes=${start}-${start+size-1}`}}).then(async r=>{
+  fetch(file,{cache:'no-store',headers:{Range:`bytes=${start}-${start+size-1}`}}).then(async r=>{
    const blob=await r.blob();
    const pageBlob=r.status===206&&blob.size===size?blob.slice(0,size,'image/webp'):r.status===200&&blob.size===total?blob.slice(start,start+size,'image/webp'):null;
    if(!pageBlob)throw Error('Could not read printed page');
@@ -237,7 +237,8 @@ el('page-download-start').addEventListener('click',async()=>{
    if(!pending.length)continue;
    const [file,length]=pagePacks.packs[group];
    pageNote=`${savedPages.size} of ${totalPages} pages saved. Downloading part ${group+1} of ${pagePacks.packs.length}…`;showPageDownload();
-   const item=await fetch(file,{signal:job.signal});if(!item.ok)throw Error('Could not download printed pages');
+   const packURL=new URL(file,location.href);packURL.searchParams.set('download','1');
+   const item=await fetch(packURL,{cache:'no-store',signal:job.signal});if(item.status!==200)throw Error('Could not download printed pages');
    const pack=await item.blob();if(pack.size!==length)throw Error('Incorrect printed page pack size');
    for(const n of pending){
     if(job.signal.aborted)break;

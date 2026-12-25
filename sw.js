@@ -1,7 +1,7 @@
 'use strict';
 const root=new URL('./',self.location.href);
 const base=`quran-reader:${root.pathname}:`;
-const version=base+'3';
+const version=base+'4';
 const home=new URL('index.html',root).href;
 const assets=['index.html','style.css','app.js','catalogue.json','mushaf-index.json','mushaf-packs.json','noto-naskh-arabic.ttf','font-license.txt','paper-grain.png','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png'].map(p=>new URL(p,root).href);
 const shell=new Set(assets);
@@ -25,7 +25,7 @@ async function packedPage(request,u){
  const n=Number(u.pathname.slice(-8,-5));if(n<1||n>604)return new Response(null,{status:404});
  layout=layout||caches.open(version).then(c=>c.match(new URL('mushaf-packs.json',root))).then(r=>r.json());
  const ld=await layout,[pack,start,size]=ld.pages[n-1],[file,total]=ld.packs[pack];
- const res=await fetch(new URL(file,root),{headers:{Range:`bytes=${start}-${start+size-1}`}});
+ const res=await fetch(new URL(file,root),{cache:'no-store',headers:{Range:`bytes=${start}-${start+size-1}`}});
  let blob;
  if(res.status===206&&res.headers.get('Content-Range')===`bytes ${start}-${start+size-1}/${total}`)blob=await res.blob();
  else if(res.status===200){const whole=await res.blob();if(whole.size!==total)return new Response(null,{status:502});blob=whole.slice(start,start+size);}
